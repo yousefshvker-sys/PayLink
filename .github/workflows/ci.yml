@@ -25,5 +25,7 @@ jobs:
       - name: Test with coverage
         run: pytest -v --cov=app --cov-report=term-missing --cov-fail-under=70
 
-      - name: Build Docker image
-        run: docker build -t paylink-api .
+      - name: Build Docker images (api + mock billers)
+        run: |
+          cp .env.example .env
+          docker compose build

@@ -6,9 +6,40 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      ADMIN_API_KEY: ${ADMIN_API_KEY}
     depends_on:
       db:
         condition: service_healthy
+
+  electroco:
+    build:
+      context: .
+      dockerfile: mock_billers/Dockerfile
+      args:
+        APP: electroco
+    container_name: mock_electroco
+    ports:
+      - "9001:8000"
+
+  aquaco:
+    build:
+      context: .
+      dockerfile: mock_billers/Dockerfile
+      args:
+        APP: aquaco
+    container_name: mock_aquaco
+    ports:
+      - "9002:8000"
+
+  topupnet:
+    build:
+      context: .
+      dockerfile: mock_billers/Dockerfile
+      args:
+        APP: topupnet
+    container_name: mock_topupnet
+    ports:
+      - "9003:8000"
 
   db:
     image: postgres:16
