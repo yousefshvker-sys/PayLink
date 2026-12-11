@@ -1,0 +1,20 @@
+{
+  "limits": {
+    "daily_basic": "5000.00",
+    "daily_verified": "30000.00",
+    "min_payment": "5.00",
+    "max_payment": "10000.00"
+  },
+  "fees": {
+    "ELECTROCO": {"type": "fixed", "value": "2.50"},
+    "AQUACO": {"type": "fixed", "value": "2.50"},
+    "TOPUPNET": {"type": "percentage", "rate": "0.015", "minimum": "1.00"},
+    "NETCO": {"type": "tiered", "threshold": "200.00", "low": "2.00", "high": "4.00"}
+  },
+  "promotion": null,
+  "agent_commission_rate": "0.40",
+  "velocity": {"max_payments": 5, "window_seconds": 60, "block_minutes": 10},
+  "biller_timeout_seconds": 10,
+  "unknown_retry_minutes": [1, 5, 15],
+  "notification_retries": 3
+}
