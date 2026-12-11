@@ -1,5 +1,6 @@
-fastapi
-uvicorn[standard]
-pytest
-httpx
-ruff
+alembic==1.20.1
+fastapi==0.166.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
+SQLAlchemy==2.1.10
+uvicorn==0.56.0
