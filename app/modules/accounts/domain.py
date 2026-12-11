@@ -49,6 +49,7 @@ class Balance:
 
 
 def compute_balance(entries) -> Balance:
+        """Balance is never stored: it is the sum of the effects of all entries."""
     available, held = ZERO, ZERO
     for e in entries:
         a, h = _EFFECTS[e.entry_type]
