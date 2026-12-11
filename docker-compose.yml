@@ -11,6 +11,36 @@ services:
       db:
         condition: service_healthy
 
+  electroco:
+    build:
+      context: .
+      dockerfile: mock_billers/Dockerfile
+      args:
+        APP: electroco
+    container_name: mock_electroco
+    ports:
+      - "9001:8000"
+
+  aquaco:
+    build:
+      context: .
+      dockerfile: mock_billers/Dockerfile
+      args:
+        APP: aquaco
+    container_name: mock_aquaco
+    ports:
+      - "9002:8000"
+
+  topupnet:
+    build:
+      context: .
+      dockerfile: mock_billers/Dockerfile
+      args:
+        APP: topupnet
+    container_name: mock_topupnet
+    ports:
+      - "9003:8000"
+
   db:
     image: postgres:16
     container_name: paylink_db
