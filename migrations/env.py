@@ -22,6 +22,7 @@ import os
 
 from app.core.db import Base
 from app.modules.accounts import models  # noqa: F401  (register tables)
+from app.modules.catalog import models as catalog_models  # noqa: F401
 
 target_metadata = Base.metadata
 config.set_main_option(
