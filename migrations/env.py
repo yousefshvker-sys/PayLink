@@ -1,9 +1,7 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -22,6 +20,7 @@ import os
 
 from app.core.db import Base
 from app.modules.accounts import models  # noqa: F401  (register tables)
+from app.modules.audit import models as audit_models  # noqa: F401
 from app.modules.catalog import models as catalog_models  # noqa: F401
 
 target_metadata = Base.metadata
