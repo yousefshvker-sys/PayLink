@@ -1,3 +1,9 @@
+from sqlalchemy import select
+
+from app.modules.accounts.models import LedgerEntryModel
+from app.modules.audit.models import AuditLog
+
+
 def register(client, phone="01012345678", name="Sara"):
     return client.post("/customers", json={"full_name": name, "phone": phone})
 
@@ -25,7 +31,11 @@ def test_invalid_phone_is_rejected(client):
 def test_topup_increases_balance_and_creates_ledger_entry(client):
     customer = register(client).json()
     wid = customer["wallet"]["id"]
-    r = client.post(f"/wallets/{wid}/topups", json={"amount": "500.00", "source": "CARD"})
+
+    r = client.post(
+        f"/wallets/{wid}/topups",
+        json={"amount": "500.00", "source": "CARD"},
+    )
     assert r.status_code == 201
 
     wallet = client.get(f"/wallets/{wid}").json()
@@ -40,10 +50,48 @@ def test_topup_increases_balance_and_creates_ledger_entry(client):
 
 def test_topup_with_non_positive_amount_is_rejected(client):
     wid = register(client).json()["wallet"]["id"]
+
     for bad in ["0", "-10.00"]:
-        r = client.post(f"/wallets/{wid}/topups", json={"amount": bad, "source": "CARD"})
+        r = client.post(
+            f"/wallets/{wid}/topups",
+            json={"amount": bad, "source": "CARD"},
+        )
         assert r.status_code == 422
 
 
 def test_unknown_wallet_returns_404(client):
     assert client.get("/wallets/does-not-exist").status_code == 404
+
+
+def test_topup_creates_matching_audit_log(client, db_session):
+    customer = register(client).json()
+    wallet_id = customer["wallet"]["id"]
+
+    response = client.post(
+        f"/wallets/{wallet_id}/topups",
+        json={"amount": "500.00", "source": "CARD"},
+    )
+    assert response.status_code == 201
+
+    ledger_entries = db_session.scalars(
+        select(LedgerEntryModel).where(
+            LedgerEntryModel.wallet_id == wallet_id
+        )
+    ).all()
+
+    audit_logs = db_session.scalars(
+        select(AuditLog).where(
+            AuditLog.entity_id == wallet_id
+        )
+    ).all()
+
+    assert len(ledger_entries) == 1
+    assert len(audit_logs) == 1
+
+    assert audit_logs[0].action == "TOPUP"
+    assert audit_logs[0].entity_type == "WALLET"
+    assert audit_logs[0].amount == ledger_entries[0].amount
+    assert (
+        audit_logs[0].metadata_json["ledger_entry_id"]
+        == ledger_entries[0].id
+    )

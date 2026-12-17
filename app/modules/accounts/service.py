@@ -12,6 +12,7 @@ from app.modules.accounts.domain import (
     compute_balance,
 )
 from app.modules.accounts.models import LedgerEntryModel, User, Wallet
+from app.modules.audit.models import AuditLog
 
 
 class PhoneAlreadyRegistered(Exception):
@@ -59,19 +60,40 @@ def add_entry(
     reference: str | None = None,
     payment_id: str | None = None,
 ) -> LedgerEntryModel:
-    """The only way to change a balance: append a ledger entry."""
-    LedgerEntry(entry_type, amount)  # validates amount > 0
+    """Append a ledger entry and its audit record atomically."""
+    LedgerEntry(entry_type, amount)
     _get_wallet(session, wallet_id)
-    row = LedgerEntryModel(
-        wallet_id=wallet_id,
-        entry_type=entry_type.value,
-        amount=amount,
-        reference=reference,
-        payment_id=payment_id,
-    )
-    session.add(row)
-    session.commit()
-    return row
+
+    try:
+        row = LedgerEntryModel(
+            wallet_id=wallet_id,
+            entry_type=entry_type.value,
+            amount=amount,
+            reference=reference,
+            payment_id=payment_id,
+        )
+        session.add(row)
+        session.flush()
+
+        audit = AuditLog(
+            actor_id=None,
+            action=entry_type.value,
+            entity_type="WALLET",
+            entity_id=wallet_id,
+            amount=amount,
+            reason=reference,
+            metadata_json={
+                "ledger_entry_id": row.id,
+                "payment_id": payment_id,
+            },
+        )
+        session.add(audit)
+        session.commit()
+        return row
+
+    except Exception:
+        session.rollback()
+        raise
 
 
 def top_up(session: Session, wallet_id: str, amount: Decimal, source: str):
