@@ -9,7 +9,7 @@ from app.main import app
 
 
 @pytest.fixture()
-def client():
+def db_session():
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -18,9 +18,17 @@ def client():
     Base.metadata.create_all(engine)
     TestSession = sessionmaker(bind=engine, expire_on_commit=False)
 
+    with TestSession() as session:
+        yield session
+
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+
+
+@pytest.fixture()
+def client(db_session):
     def override():
-        with TestSession() as session:
-            yield session
+        yield db_session
 
     app.dependency_overrides[get_session] = override
     yield TestClient(app)
