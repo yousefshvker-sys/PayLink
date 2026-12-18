@@ -1,3 +1,4 @@
+
 services:
   api:
     build: .
@@ -7,6 +8,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       ADMIN_API_KEY: ${ADMIN_API_KEY}
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET}
     depends_on:
       db:
         condition: service_healthy
@@ -40,6 +42,8 @@ services:
     container_name: mock_topupnet
     ports:
       - "9003:8000"
+    environment:
+      TOPUPNET_CALLBACK_SECRET: ${TOPUPNET_CALLBACK_SECRET}
 
   db:
     image: postgres:16
