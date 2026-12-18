@@ -27,8 +27,8 @@ from app.modules.payments.adapters.electroco import ElectroCoAdapter
 from app.modules.payments.adapters.topupnet import TopUpNetAdapter
 from app.modules.payments.domain import Payment as DomainPayment
 from app.modules.payments.domain import Status
+from app.modules.payments.models import OutboxEvent, PaymentEvent
 from app.modules.payments.models import Payment as PaymentRecord
-from app.modules.payments.models import PaymentEvent
 from app.modules.payments.pricing import calculate_fee
 
 
@@ -60,6 +60,22 @@ def _record_transition(
                 new_status=transition.to_status.value,
                 event=transition.event,
                 reason=transition.reason,
+            )
+        )
+        session.add(
+            OutboxEvent(
+                payment_id=payment.id,
+                event_type=f"payment.{transition.to_status.value.lower()}",
+                payload={
+                    "payment_id": payment.id,
+                    "reference": payment.reference,
+                    "status": transition.to_status.value,
+                    "event": transition.event,
+                    "reason": transition.reason,
+                    "amount": str(payment.amount),
+                    "fee": str(payment.fee),
+                    "biller_code": payment.biller_code,
+                },
             )
         )
 

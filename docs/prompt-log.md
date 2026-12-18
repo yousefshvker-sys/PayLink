@@ -123,3 +123,85 @@ and automated testing.
 
 All generated configurations and code were reviewed
 and tested before being included in the project.
+---
+
+# Phase 2 - AI-Assisted Review and Corrections
+
+**Documentation note:** The following entries are reconstructed summaries
+of actual project review decisions. They are not verbatim historical prompts
+or evidence that the AI initially made each mistake.
+
+## Review 1 - Transactional Outbox Scope
+
+**Review finding:**
+An Outbox database table was added to persist payment events.
+
+**Correction:**
+The documentation must not claim that notifications are delivered
+automatically. A publisher or background worker is still required.
+
+**Reason:**
+Persisting events and delivering events are two separate responsibilities.
+
+## Review 2 - Unknown Payment Outcomes
+
+**Review finding:**
+A payment may enter the UNKNOWN state when the biller's response
+does not establish whether the payment succeeded.
+
+**Correction:**
+Do not refund a payment directly from UNKNOWN without reconciliation.
+
+**Reason:**
+The biller may have completed the payment even if the response was lost.
+An immediate refund could cause an incorrect wallet balance.
+
+## Review 3 - Test Coverage Interpretation
+
+**Review finding:**
+The overall application coverage is 87%, but individual modules
+have different coverage levels.
+
+**Correction:**
+Report the overall percentage separately from individual module coverage.
+For example, payments/service.py has 55% coverage.
+
+**Reason:**
+Reporting only the overall percentage could hide important testing gaps.
+
+## Review 4 - Callback Idempotency Evidence
+
+**Review finding:**
+Repeated TopUpNet callbacks were tested and returned the same
+completed payment result without charging the wallet again.
+
+**Correction:**
+Describe this as verified sequential replay protection.
+Do not claim that concurrent callback processing has been verified
+unless a concurrency test is added.
+
+**Reason:**
+Sequential duplicate handling does not by itself prove
+correct behavior under simultaneous requests.
+
+## Review 5 - CI/CD Scope
+
+**Review finding:**
+The CI workflow builds, lints, tests, checks coverage,
+and builds the Docker image.
+
+**Correction:**
+Do not describe the workflow as a complete deployment pipeline.
+Runtime deployment, health verification after deployment,
+and rollback automation still require implementation or evidence.
+
+**Reason:**
+Building a Docker image is not the same as deploying and operating
+the application.
+
+## Phase 2 Evaluation
+
+These entries document actual review findings and corrections.
+They must not be counted as five rejected AI suggestions.
+The requirement for five documented rejected or corrected AI suggestions
+still needs additional genuine evidence.

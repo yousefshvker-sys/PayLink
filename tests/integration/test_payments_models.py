@@ -218,3 +218,35 @@ def test_ledger_entry_can_be_linked_to_payment(db_session):
     assert saved_entry.wallet_id == user.wallet.id
     assert saved_entry.amount == Decimal("352.50")
     assert saved_entry.entry_type == "DEBIT"
+
+def test_outbox_event_can_be_saved_and_retrieved(db_session):
+    from app.modules.payments.models import OutboxEvent
+
+    user, biller, service = create_payment_dependencies(
+        db_session,
+        "01055556666",
+        "OUTBOX_BILLER",
+    )
+    payment = create_payment(
+        user, biller, service, "outbox-payment-001"
+    )
+    db_session.add(payment)
+    db_session.flush()
+
+    event = OutboxEvent(
+        payment_id=payment.id,
+        event_type="payment.completed",
+        payload={
+            "payment_id": payment.id,
+            "status": "COMPLETED",
+        },
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    saved = db_session.get(OutboxEvent, event.id)
+    assert saved is not None
+    assert saved.status == "PENDING"
+    assert saved.attempts == 0
+    assert saved.payload["status"] == "COMPLETED"
+    assert saved.processed_at is None
