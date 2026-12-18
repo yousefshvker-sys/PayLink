@@ -52,6 +52,46 @@ def get_balance(session: Session, wallet_id: str) -> Balance:
     )
 
 
+def _add_entry_without_commit(
+    session: Session,
+    wallet_id: str,
+    entry_type: EntryType,
+    amount: Decimal,
+    reference: str | None = None,
+    payment_id: str | None = None,
+) -> LedgerEntryModel:
+    """Append a ledger entry and its audit record without committing."""
+    LedgerEntry(entry_type, amount)
+    _get_wallet(session, wallet_id)
+
+    row = LedgerEntryModel(
+        wallet_id=wallet_id,
+        entry_type=entry_type.value,
+        amount=amount,
+        reference=reference,
+        payment_id=payment_id,
+    )
+    session.add(row)
+    session.flush()
+
+    audit = AuditLog(
+        actor_id=None,
+        action=entry_type.value,
+        entity_type="WALLET",
+        entity_id=wallet_id,
+        amount=amount,
+        reason=reference,
+        metadata_json={
+            "ledger_entry_id": row.id,
+            "payment_id": payment_id,
+        },
+    )
+    session.add(audit)
+    session.flush()
+
+    return row
+
+
 def add_entry(
     session: Session,
     wallet_id: str,
@@ -61,36 +101,17 @@ def add_entry(
     payment_id: str | None = None,
 ) -> LedgerEntryModel:
     """Append a ledger entry and its audit record atomically."""
-    LedgerEntry(entry_type, amount)
-    _get_wallet(session, wallet_id)
-
     try:
-        row = LedgerEntryModel(
-            wallet_id=wallet_id,
-            entry_type=entry_type.value,
-            amount=amount,
-            reference=reference,
-            payment_id=payment_id,
+        row = _add_entry_without_commit(
+            session,
+            wallet_id,
+            entry_type,
+            amount,
+            reference,
+            payment_id,
         )
-        session.add(row)
-        session.flush()
-
-        audit = AuditLog(
-            actor_id=None,
-            action=entry_type.value,
-            entity_type="WALLET",
-            entity_id=wallet_id,
-            amount=amount,
-            reason=reference,
-            metadata_json={
-                "ledger_entry_id": row.id,
-                "payment_id": payment_id,
-            },
-        )
-        session.add(audit)
         session.commit()
         return row
-
     except Exception:
         session.rollback()
         raise
